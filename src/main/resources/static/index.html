@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Mini Project Manager</title>
+
+    <style>
+
+        body{
+        font-family:Arial;
+        background:#f4f6f9;
+        margin:0;
+        padding:30px;
+        }
+
+        .container{
+        max-width:1100px;
+        margin:auto;
+        background:white;
+        padding:30px;
+        border-radius:15px;
+        box-shadow:0 4px 12px rgba(0,0,0,.1);
+        margin-bottom:20px;
+        }
+
+        h2{
+        text-align:center;
+        }
+
+        input{
+        width:100%;
+        padding:12px;
+        border:1px solid #ccc;
+        border-radius:6px;
+        box-sizing:border-box;
+        }
+
+        button{
+        padding:12px;
+        border:none;
+        border-radius:6px;
+        cursor:pointer;
+        }
+
+        .hidden{
+        display:none;
+        }
+
+        .login-btn{
+        width:100%;
+        background:#007bff;
+        color:white;
+        }
+
+        .add-btn{
+        background:#007bff;
+        color:white;
+        }
+
+        .back-btn{
+        background:#555;
+        color:white;
+        margin-bottom:20px;
+        }
+
+        .input-section{
+        display:flex;
+        gap:10px;
+        margin-bottom:20px;
+        }
+
+        .input-section input{
+        flex:1;
+        }
+
+        ul{
+        list-style:none;
+        padding:0;
+        }
+
+        li{
+        display:flex;
+        align-items:center;
+        gap:15px;
+        background:#f9f9f9;
+        margin-top:12px;
+        padding:16px 20px;
+        border-radius:8px;
+        }
+
+        li input[type="checkbox"]{
+        width:18px;
+        height:18px;
+        }
+
+        .task-text{
+        flex:1;
+        font-size:20px;
+        }
+
+        .completed{
+        text-decoration:line-through;
+        color:gray;
+        }
+
+        .delete-btn{
+        background:red;
+        color:white;
+        min-width:90px;
+        }
+
+        .project-item{
+        cursor:pointer;
+        background:#eef4ff;
+        padding:15px 20px;
+        margin-top:10px;
+        border-radius:8px;
+        font-size:18px;
+        }
+
+        .project-item:hover{
+        background:#dfe9ff;
+        }
+
+        .filters{
+        display:flex;
+        justify-content:center;
+        gap:10px;
+        margin-bottom:20px;
+        }
+
+        .filters button{
+        background:#6c757d;
+        color:white;
+        }
+
+        .active-filter{
+        background:#007bff !important;
+        }
+
+        #loginMsg{
+        text-align:center;
+        margin-top:15px;
+        color:red;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+
+
+<!-- LOGIN PAGE -->
+
+<div id="loginPage"
+     class="container">
+
+    <h2>🔐 Login</h2>
+
+    <input id="username"
+           placeholder="Username">
+
+    <br><br>
+
+    <input id="password"
+           type="password"
+           placeholder="Password">
+
+    <br><br>
+
+    <button
+            class="login-btn"
+            onclick="login()">
+        Login
+    </button>
+
+    <p id="loginMsg"></p>
+
+</div>
+
+
+
+
+<!-- MAIN APP -->
+
+<div id="appPage"
+     class="container hidden">
+
+
+    <!-- FOLDERS -->
+
+    <div id="projectSection">
+
+        <h2>📁 Projects</h2>
+
+        <div class="input-section">
+
+            <input
+                    id="projectName"
+                    placeholder="Create folder name">
+
+            <button
+                    class="add-btn"
+                    onclick="addProject()">
+                Create Folder
+            </button>
+
+        </div>
+
+        <ul id="projectList"></ul>
+
+    </div>
+
+
+
+
+    <!-- TASK PAGE -->
+
+    <div id="taskSection"
+         class="hidden">
+
+        <button
+                class="back-btn"
+                onclick="goBack()">
+            ⬅ Back To Folders
+        </button>
+
+        <h2 id="projectTitle">
+            Project Tasks
+        </h2>
+
+
+        <div class="input-section">
+
+            <input
+                    id="title"
+                    placeholder="Enter task">
+
+            <button
+                    class="add-btn"
+                    onclick="addTask()">
+                Add Task
+            </button>
+
+        </div>
+
+
+        <div class="filters">
+
+            <button
+                    onclick="setFilter('all',this)"
+                    class="active-filter">
+                All
+            </button>
+
+            <button
+                    onclick="setFilter('completed',this)">
+                Completed
+            </button>
+
+            <button
+                    onclick="setFilter('pending',this)">
+                Pending
+            </button>
+
+        </div>
+
+
+        <ul id="taskList"></ul>
+
+    </div>
+
+</div>
+
+
+
+
+<script>
+
+    let currentFilter="all";
+    let currentProjectId=null;
+
+
+
+    async function login(){
+
+    let username=
+    document.getElementById(
+    "username"
+    ).value;
+
+    let password=
+    document.getElementById(
+    "password"
+    ).value;
+
+
+    let res=await fetch(
+    '/auth/login',
+    {
+
+    method:'POST',
+
+    headers:{
+    'Content-Type':'application/json'
+    },
+
+    body:JSON.stringify({
+    username:username,
+    password:password
+    })
+
+    }
+
+    );
+
+
+    let text=
+    await res.text();
+
+
+    if(text==="Login Successful"){
+
+    document
+    .getElementById(
+    "loginPage"
+    )
+    .classList.add(
+    "hidden"
+    );
+
+
+    document
+    .getElementById(
+    "appPage"
+    )
+    .classList.remove(
+    "hidden"
+    );
+
+    loadProjects();
+
+    }
+    else{
+
+    document
+    .getElementById(
+    "loginMsg"
+    ).innerText=
+    "Invalid Login";
+
+    }
+
+    }
+
+
+
+
+    async function loadProjects(){
+
+    let res=
+    await fetch(
+    '/projects'
+    );
+
+    let projects=
+    await res.json();
+
+
+    let list=
+    document.getElementById(
+    "projectList"
+    );
+
+    list.innerHTML="";
+
+
+    projects.forEach(p=>{
+
+    let li=
+    document.createElement(
+    "li"
+    );
+
+    li.className=
+    "project-item";
+
+
+    li.innerHTML=
+    "📁 "+p.name;
+
+
+    li.ondblclick=()=>{
+
+    openProject(
+    p.id,
+    p.name
+    );
+
+    };
+
+    list.appendChild(li);
+
+    });
+
+    }
+
+
+
+
+    async function addProject(){
+
+    let name=
+    document.getElementById(
+    "projectName"
+    ).value;
+
+
+    if(!name){
+    alert("Enter folder name");
+    return;
+    }
+
+
+    await fetch(
+    '/projects',
+    {
+
+    method:'POST',
+
+    headers:{
+    'Content-Type':'application/json'
+    },
+
+    body:JSON.stringify({
+    name:name,
+    createdDate:"2026-04-22"
+    })
+
+    }
+
+    );
+
+
+    document
+    .getElementById(
+    "projectName"
+    ).value="";
+
+
+    loadProjects();
+
+    }
+
+
+
+
+    function openProject(id,name){
+
+    currentProjectId=id;
+
+
+    let slug=name
+    .toLowerCase()
+    .replace(/\s+/g,'-')
+    .replace(/[^a-z0-9-]/g,'');
+
+
+    window.history.pushState(
+    {},
+    "",
+    "/"+slug
+    );
+
+
+    document
+    .getElementById(
+    "projectSection"
+    )
+    .classList.add(
+    "hidden"
+    );
+
+
+    document
+    .getElementById(
+    "taskSection"
+    )
+    .classList.remove(
+    "hidden"
+    );
+
+
+    document
+    .getElementById(
+    "projectTitle"
+    ).innerText=
+    "📁 "+name;
+
+
+    getTasks();
+
+    }
+
+
+
+
+    function goBack(){
+
+    window.history.pushState(
+    {},
+    "",
+    "/"
+    );
+
+
+    document
+    .getElementById(
+    "taskSection"
+    )
+    .classList.add(
+    "hidden"
+    );
+
+
+    document
+    .getElementById(
+    "projectSection"
+    )
+    .classList.remove(
+    "hidden"
+    );
+
+    }
+
+
+
+
+    async function getTasks(){
+
+    let res=
+    await fetch(
+    '/tasks/project/'+
+    currentProjectId
+    );
+
+    let tasks=
+    await res.json();
+
+
+    let list=
+    document.getElementById(
+    "taskList"
+    );
+
+    list.innerHTML="";
+
+
+    tasks
+    .filter(task=>{
+
+    if(
+    currentFilter==="completed"
+    )
+    return task.completed;
+
+    if(
+    currentFilter==="pending"
+    )
+    return !task.completed;
+
+    return true;
+
+    })
+
+    .forEach(task=>{
+
+    let li=
+    document.createElement(
+    "li"
+    );
+
+
+    let cb=
+    document.createElement(
+    "input"
+    );
+
+    cb.type="checkbox";
+
+    cb.checked=
+    task.completed;
+
+
+    cb.onchange=()=>{
+    updateTask(task);
+    };
+
+
+    let text=
+    document.createElement(
+    "span"
+    );
+
+    text.innerText=
+    task.title;
+
+    text.className=
+    "task-text";
+
+
+    if(task.completed){
+    text.classList.add(
+    "completed"
+    );
+    }
+
+
+    let del=
+    document.createElement(
+    "button"
+    );
+
+    del.innerText="Delete";
+
+    del.className=
+    "delete-btn";
+
+
+    del.onclick=()=>{
+    deleteTask(task.id);
+    };
+
+
+    li.appendChild(cb);
+    li.appendChild(text);
+    li.appendChild(del);
+
+    list.appendChild(li);
+
+    });
+
+    }
+
+
+
+
+    async function addTask(){
+
+    let title=
+    document.getElementById(
+    "title"
+    ).value;
+
+
+    if(!title){
+    alert("Enter task");
+    return;
+    }
+
+
+    await fetch(
+    '/tasks/project/'+
+    currentProjectId,
+    {
+
+    method:'POST',
+
+    headers:{
+    'Content-Type':'application/json'
+    },
+
+    body:JSON.stringify({
+
+    title:title,
+    description:"",
+    completed:false
+
+    })
+
+    }
+
+    );
+
+
+    document
+    .getElementById(
+    "title"
+    ).value="";
+
+    getTasks();
+
+    }
+
+
+
+
+    async function deleteTask(id){
+
+    await fetch(
+    '/tasks/'+id,
+    {
+    method:'DELETE'
+    }
+    );
+
+    getTasks();
+
+    }
+
+
+
+
+    async function updateTask(task){
+
+    await fetch(
+    '/tasks/'+task.id,
+    {
+
+    method:'PUT',
+
+    headers:{
+    'Content-Type':'application/json'
+    },
+
+    body:JSON.stringify({
+
+    title:task.title,
+    description:task.description,
+    completed:!task.completed
+
+    })
+
+    }
+
+    );
+
+    getTasks();
+
+    }
+
+
+
+
+    function setFilter(
+    filter,
+    btn
+    ){
+
+    currentFilter=filter;
+
+
+    document
+    .querySelectorAll(
+    ".filters button"
+    )
+    .forEach(b=>{
+
+    b.classList.remove(
+    "active-filter"
+    );
+
+    });
+
+
+    btn.classList.add(
+    "active-filter"
+    );
+
+    getTasks();
+
+    }
+
+</script>
+
+</body>
+</html>
